@@ -20,7 +20,7 @@ Sources of truth: `CONTRIBUTING.md` and `docs/DEVELOPMENT.md` in the repository.
 
 - Title: the same prefix plus a Traditional Chinese summary.
 - Body: three sections, `## 問題` (what was wrong or missing), `## 變更` (what changed) and `## 驗證` (what was actually run, with numbers; anything not run is listed as 未執行). For data migrations add backup, compatibility and rollback. There is no form to fill in.
-- Tick exactly one box under `## AI 輔助` in the template: used AI assistance, or did not. The `AI disclosure` check reads it; editing the description re-runs nothing, so push or reopen after changing it.
+- Contributors tick exactly one box under `## AI 輔助` in the template: used AI assistance, or did not. The `AI disclosure` check reads it; editing the description re-runs nothing, so push or reopen after changing it. Pull requests from the owner and collaborators of keeiv/bot skip this check: the team does not fill in the form.
 - `CI result` gathers the other jobs: Lint (sizes, names, flake8, black, isort, bandit), Test on Python 3.11, 3.12 and 3.13, MySQL integration, Co-authors and AI disclosure.
 
 ## No AI co-authors

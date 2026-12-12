@@ -30,7 +30,7 @@ All of these must hold before calling it done. Anything not done is reported as 
 5. **Comment style**: `tests/test_comment_style.py` checks tracked files only, so `git add` new files before running it.
 6. **Docs in step**: a change to public behaviour, commands, settings or data formats is reflected in both READMEs, `docs/` and `/help`.
 7. **No secrets**: the diff contains no tokens, passwords, keys, cookies, user data or database files.
-8. **AI use declared, no AI co-author**: the pull request ticks one of the two AI boxes, and no commit names an AI tool as author, committer or `Co-authored-by` (see shipping.md). CI checks both.
+8. **AI use declared, no AI co-author**: a contributor's pull request ticks one of the two AI boxes (the team's pull requests skip that check), and no commit, whoever opens the pull request, names an AI tool as author, committer or `Co-authored-by` (see shipping.md). CI checks both.
 
 ## Text-only or documentation changes
 
