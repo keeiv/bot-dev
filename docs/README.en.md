@@ -44,7 +44,7 @@ In the desktop app, where `/plugin` does not run: click + next to the prompt box
 | Command | What it does |
 | --- | --- |
 | `/scan` | Re-detects the checkout and reports the version, role, branch, latest commit and uncommitted files, then hands Claude every cog, service, locale module and test file. |
-| `/bot-check` | Runs the checks CI runs (pytest, flake8, black, isort, bandit) with the project's `.venv` when it has one, reports each result and gives Claude the end of any failing output. MySQL integration tests stay CI-only. |
+| `/bot-check` | Runs the checks CI runs (file sizes, the names lock, pytest, flake8, black, isort, bandit) with the project's `.venv` when it has one, reports each result and gives Claude the end of any failing output. MySQL integration tests stay CI-only. |
 
 ## Knowledge files
 

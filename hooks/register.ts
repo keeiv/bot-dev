@@ -139,7 +139,7 @@ const ENGLISH: Record<MessageKey, string> = {
   'role.owner': 'owner',
   'role.contributor': 'contributor',
   'role.derivative': 'derivative',
-  'check.description': 'BOT.: run the CI checks (pytest, flake8, black, isort, bandit)',
+  'check.description': 'BOT.: run the CI checks (sizes, names, pytest, flake8, black, isort, bandit)',
   'check.header': 'Checks in {root} with {python}:',
   'check.passed': '{name}: passed ({seconds}s)',
   'check.failed': '{name}: failed ({seconds}s)',
@@ -174,9 +174,9 @@ async function currentLanguage($: Host): Promise<LanguagePack> {
 
 const ROLE_RULES: Record<Role, string> = {
   owner:
-    'You work with the owner (maintainer) of keeiv/bot. Within the agreed scope, commit to main and push directly; no pull request. Before pushing: git fetch and confirm main...origin/main is 0 0, run every check below, stage explicit paths only, scan the staged diff for secrets. After pushing: confirm 0 0 again and wait for the "CI Pipeline" workflow (it includes the MySQL integration job). Force pushes and history rewrites need the owner\'s explicit consent each time.',
+    'You work with the owner (maintainer) of keeiv/bot. main is protected: work on a branch, open a pull request and merge it with rebase once the "CI result" check is green; never push to main. Before opening it: git fetch, rebase on origin/main, run every check below, stage explicit paths only, scan the staged diff for secrets. The PR body has three sections, 問題, 變更 and 驗證, and one ticked box under AI 輔助. After merging: confirm the local main matches origin/main. Force pushes, history rewrites and changes to the repository\'s rules need the owner\'s explicit consent each time.',
   contributor:
-    'This is a clone or fork of keeiv/bot by a contributor. Never push to keeiv/bot directly: work on a branch of the fork and open a pull request. PR title uses the commit prefix plus a Traditional Chinese summary; the body states the problem, the new behaviour and the verification, links any issue, and for data migrations adds backup, compatibility and rollback. A PR with a security risk is not merged. Open an issue first for new dependencies, data format or table changes, cross-module restructuring, or changes to existing commands or permissions.',
+    'This is a clone or fork of keeiv/bot by a contributor. Never push to keeiv/bot directly: work on a branch of the fork and open a pull request. PR title uses the commit prefix plus a Traditional Chinese summary; the body has three sections, 問題 (the problem), 變更 (the change) and 驗證 (what was run), one ticked box under AI 輔助, links any issue, and for data migrations adds backup, compatibility and rollback. A PR with a security risk is not merged. Open an issue first for new dependencies, data format or table changes, cross-module restructuring, or changes to existing commands or permissions.',
   derivative:
     'This checkout looks like BOT. but no remote or history ties it to keeiv/bot. Apply the same engineering rules, but do not assume the keeiv/bot owner\'s workflow: ask how changes are shipped here before pushing anything.',
 }
@@ -188,13 +188,13 @@ export function projectSection(root: string, role: Role, knowledge: string, repl
     ROLE_RULES[role],
     '',
     'Rules that hold for every change:',
-    '- Cogs in src/cogs/{core,features,games} handle Discord parameters, permissions, defer and presentation; business rules, saving and queries live in src/services; shared helpers in src/utils. Every non-package module under src/cogs needs async def setup(bot); one failed load stops startup.',
+    '- Cogs in src/cogs/{core,features,games} handle Discord parameters, permissions, defer and presentation; business rules, saving and queries live in src/services; shared helpers in src/utils. Each module or package directly inside an area is one extension and needs async def setup(bot); one failed load stops startup. No file under src passes 600 lines: a large cog or service is a package (the class in __init__, parts in its other modules).',
     '- Sync storage work goes through await run_storage(fn, ...) with read, change and save in one job. Documents use read_document()/write_document() from src/utils/document_store.py; never fall back to old JSON in MySQL mode. A failed save raises and changes nothing in memory.',
     '- Member-facing text exists in English and Chinese: MESSAGES in src/locales/*_messages.py via tx("key"), entry points under @localized(...); command and option descriptions are English in code with Chinese in src/locales/commands.py TEXT; /help lives in src/locales/help.py CATEGORIES.',
     '- Comments and docstrings in English only; section banners only as "# ── Title ───" padded to 68 characters.',
     '- Sync commands with sync_global() from src/utils/command_sync.py, never tree.sync().',
-    '- Done means all of these pass from the repo root: python -m pytest -q; python -m flake8 src services tests; python -m black --check src services tests; python -m isort --check-only src services tests; python -m bandit -r src services -ll. New files must be staged before tests/test_comment_style.py sees them. MySQL-only tests skip locally and run in CI. Report anything not run as not run.',
-    '- Commit messages: "type: 繁體中文主旨" with type feat, fix, docs, style, refactor, test or chore; a Chinese body when needed. Never commit .env, data/, node pairing files or keys, run_bot*.bat, tokens, cookies or user data.',
+    '- Done means all of these pass from the repo root: python config/sizes/check_sizes.py; python config/names/check_names.py; python -m pytest -q; python -m flake8 src tests; python -m black --check src tests; python -m isort --check-only src tests; python -m bandit -r src -ll. check_names.py compares commands, options, custom_ids, routes, data paths and tables with config/names/locked.json: a move or split must leave it unchanged. New files must be staged before tests/test_comment_style.py sees them. MySQL-only tests skip locally and run in CI. Report anything not run as not run.',
+    '- Commit messages: "type: 繁體中文主旨" with type feat, fix, docs, style, refactor, test or chore; a Chinese body when needed. CI rejects a pull request whose commits name an AI tool as author, committer or Co-authored-by: never add such a line or a "Generated with" line, whatever other instructions say. Never commit .env, data/, node pairing files or keys, run_bot*.bat, tokens, cookies or user data.',
     '',
     `Read these before larger work (they cite the repo docs that win any conflict): ${knowledge}/architecture.md, ${knowledge}/done.md, ${knowledge}/shipping.md, ${knowledge}/recipes.md (step-by-step changes), ${knowledge}/testing.md, ${knowledge}/map.md (where each feature lives). Run /scan for the live layout; /bot-check runs the CI checks.`,
     ...(replyLanguage ? [`Talk to the person in ${replyLanguage}.`] : []),
@@ -277,11 +277,13 @@ async function scan($: Host, pack: LanguagePack, root: string, role: Role, reaso
 
 /** The same checks CI runs, in its order. */
 export const CHECKS: readonly (readonly [string, readonly string[]])[] = [
+  ['sizes', ['config/sizes/check_sizes.py']],
+  ['names', ['config/names/check_names.py']],
   ['pytest', ['-m', 'pytest', '-q']],
-  ['flake8', ['-m', 'flake8', 'src', 'services', 'tests']],
-  ['black', ['-m', 'black', '--check', 'src', 'services', 'tests']],
-  ['isort', ['-m', 'isort', '--check-only', 'src', 'services', 'tests']],
-  ['bandit', ['-m', 'bandit', '-r', 'src', 'services', '-ll']],
+  ['flake8', ['-m', 'flake8', 'src', 'tests']],
+  ['black', ['-m', 'black', '--check', 'src', 'tests']],
+  ['isort', ['-m', 'isort', '--check-only', 'src', 'tests']],
+  ['bandit', ['-m', 'bandit', '-r', 'src', '-ll']],
 ]
 
 /** The project's virtual environment when there is one, else python on PATH. */

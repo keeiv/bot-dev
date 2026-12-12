@@ -11,21 +11,26 @@ All of these must hold before calling it done. Anything not done is reported as 
 3. **The same checks as CI all pass** (from the repository root):
 
    ```bash
-   python -m isort src services tests
-   python -m black src services tests
+   python -m isort src tests
+   python -m black src tests
+   python config/sizes/check_sizes.py
+   python config/names/check_names.py
    python -m pytest -q
-   python -m flake8 src services tests
-   python -m black --check src services tests
-   python -m isort --check-only src services tests
-   python -m bandit -r src services -ll
+   python -m flake8 src tests
+   python -m black --check src tests
+   python -m isort --check-only src tests
+   python -m bandit -r src -ll
    ```
 
    CI also runs the integration tests on MySQL 8.4: `tests/test_mysql_storage.py`, `test_storage_reliability.py`, `test_service_boundaries.py`, `test_achievement_storage.py`, `test_content_alignment.py`, `test_tool_mysql.py`. Without a dedicated `_test` database they skip locally, which is expected; only CI proves MySQL code paths.
+
+   `check_sizes.py` fails when a file under `src` passes 600 lines (or a file on the old list in `config/sizes/oversized.json` grows). `check_names.py` fails when anything in `config/names/locked.json` differs from the code; see architecture.md.
 
 4. **Both languages**: new member-facing text exists in English and Chinese with the same placeholders; new command descriptions have a Chinese translation. `tests/test_i18n.py` checks this.
 5. **Comment style**: `tests/test_comment_style.py` checks tracked files only, so `git add` new files before running it.
 6. **Docs in step**: a change to public behaviour, commands, settings or data formats is reflected in both READMEs, `docs/` and `/help`.
 7. **No secrets**: the diff contains no tokens, passwords, keys, cookies, user data or database files.
+8. **AI use declared, no AI co-author**: the pull request ticks one of the two AI boxes, and no commit names an AI tool as author, committer or `Co-authored-by` (see shipping.md). CI checks both.
 
 ## Text-only or documentation changes
 
@@ -33,7 +38,7 @@ Check the content, links and diff; no bot restart is needed. Formatting and test
 
 ## Changes that need an issue first
 
-New dependencies, data format or table changes, cross-module restructuring, and changes to existing commands or permissions: describe the goal, compatibility and migration first, then implement.
+New dependencies, data format or table changes, cross-module restructuring, changes to existing commands or permissions, and anything that needs `check_names.py --update`: describe the goal, compatibility and migration first, then implement.
 
 ## Storage changes
 

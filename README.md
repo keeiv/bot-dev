@@ -44,7 +44,7 @@ claude plugin install bot-dev --marketplace keeiv/bot-dev
 | 指令 | 用途 |
 | --- | --- |
 | `/scan` | 重新偵測專案，回報版本、身分、分支、最新提交與未提交的檔案，並把所有 Cog、Service、語系檔與測試檔交給 Claude。 |
-| `/bot-check` | 執行和 CI 相同的檢查（pytest、flake8、black、isort、bandit），有 `.venv` 就用專案的 Python；回報每一項結果，並把失敗項目的最後輸出交給 Claude。MySQL 整合測試只在 CI 執行。 |
+| `/bot-check` | 執行和 CI 相同的檢查（檔案長度、名稱鎖定、pytest、flake8、black、isort、bandit），有 `.venv` 就用專案的 Python；回報每一項結果，並把失敗項目的最後輸出交給 Claude。MySQL 整合測試只在 CI 執行。 |
 
 ## 知識文件
 

@@ -78,9 +78,9 @@ test('the prompt section names the role, the checks and the knowledge files', as
   const text = projectSection(ROOT, 'contributor', '/plugin/knowledge')
   expect(text).toContain('Role: contributor')
   expect(text).toContain('open a pull request')
-  expect(text).toContain('python -m bandit -r src services -ll')
+  expect(text).toContain('python -m bandit -r src -ll')
   expect(text).toContain('/plugin/knowledge/done.md')
-  expect(projectSection(ROOT, 'owner', '/k')).toContain('commit to main and push directly')
+  expect(projectSection(ROOT, 'owner', '/k')).toContain('open a pull request and merge it with rebase')
 })
 
 test('without a language pack every text is English', async () => {
@@ -106,9 +106,9 @@ test('the prompt asks for the pack reply language only when one is set', async (
 })
 
 test('the checks are the ones CI runs, in its order', async () => {
-  expect(CHECKS.map(([name]) => name)).toEqual(['pytest', 'flake8', 'black', 'isort', 'bandit'])
+  expect(CHECKS.map(([name]) => name)).toEqual(['sizes', 'names', 'pytest', 'flake8', 'black', 'isort', 'bandit'])
   const bandit = CHECKS.find(([name]) => name === 'bandit')?.[1] ?? []
-  expect(bandit).toEqual(['-m', 'bandit', '-r', 'src', 'services', '-ll'])
+  expect(bandit).toEqual(['-m', 'bandit', '-r', 'src', '-ll'])
 })
 
 test('a failed check keeps only the end of its output', async () => {

@@ -11,9 +11,10 @@ Sources of truth: `docs/DEVELOPMENT.md`, `CONTRIBUTING.md` and `pyproject.toml` 
 ## Startup and loading
 
 - Entry point `python -m src.main` → `Bot` in `src/bot.py`.
-- `setup_hook()` prepares shared helpers and the blacklist session, `load_cogs()` walks `src/cogs` with `pkgutil.walk_packages()` and loads each module, installs `CommandTranslator`, then syncs commands with `sync_global()` from `src/utils/command_sync.py`.
+- `setup_hook()` prepares shared helpers and the blacklist session, `load_cogs()` loads every extension that `src.cogs.extensions()` lists (each module or package directly inside `core`, `features` or `games`), installs `CommandTranslator`, then syncs commands with `sync_global()` from `src/utils/command_sync.py`.
 - Never call `tree.sync()` directly: with Discord Activities enabled it drops the activity's entry point command.
-- One cog failing to load stops startup. Every non-package module under `src/cogs` needs `async def setup(bot)`; plain helpers belong in `src/utils`, business logic in `src/services`.
+- One cog failing to load stops startup. Each module or package directly inside an area is one extension and needs `async def setup(bot)`; plain helpers belong in `src/utils`, business logic in `src/services`.
+- A cog that grew large is a package: `src/cogs/<area>/<feature>/__init__.py` holds the Cog class and `setup(bot)`; its other modules are parts (plain mixin classes that share state through `self`, views, constants) and are never loaded on their own. Command groups shared by several parts live in the package's `groups.py`.
 - Application commands are guild-only by default. Opening one to the personal app needs explicit `allowed_installs` and `allowed_contexts`, and code that copes with `interaction.guild` being `None`.
 
 ## Layers
@@ -27,9 +28,10 @@ Sources of truth: `docs/DEVELOPMENT.md`, `CONTRIBUTING.md` and `pyproject.toml` 
 | `src/locales` | English and Chinese messages, command description translations, `/help` content |
 | `src/utils` | Storage, background work, translation, language resolution, shared helpers |
 | `src/control_panel` | Windows terminal control panel |
-| `services/` | Standalone external integrations (GitHub); not cog services |
 | `tests/` | Automated tests |
 
+- A large service is a package too (`src/services/<feature>/`): its `__init__` exports the public names, so `from src.services.<feature> import Name` keeps working; other code imports from the package, not from its inner modules.
+- No Python file under `src` passes 600 lines (`config/sizes/check_sizes.py`); split by responsibility before it gets there.
 - Cogs handle Discord parameters, permissions, `defer`, embeds and messages; creating, changing and saving data happens in services.
 - Public queries return independent copies. Never edit a service's `.config` or caches directly, or call `_load()` / `_save()`.
 - A settings change keeps the guild's other features, other guilds' data, counters and unknown fields.
@@ -43,6 +45,14 @@ Sources of truth: `docs/DEVELOPMENT.md`, `CONTRIBUTING.md` and `pyproject.toml` 
 - A database failure never falls back to pre-migration JSON, and MySQL mode never reads or writes the old JSON files.
 - Synchronous storage work always runs as `await run_storage(fn, ...)` (`src/utils/storage_worker.py`), with read, change and save in one job. Do not split them into several jobs, and do not overwrite with a stale copy after awaiting an external API.
 - Keep existing encryption keys and cookie ciphertexts; never generate a new key over existing accounts when the original is missing.
+
+## Names that must not change by accident
+
+`config/names/locked.json` records every command, option, choice, permission, check count, cog, listener, background loop, component `custom_id`, dashboard route, data path, table and environment variable. `python config/names/check_names.py` compares the code with it and CI fails on any difference. A move or split must leave it unchanged; a deliberate change is regenerated with `--update` and explained in the pull request.
+
+## Per-message cost
+
+Listeners on every message stay cheap: test the text before asking the storage worker for settings, send one `run_storage` job instead of several, and read cached settings without copying them (`AntiSpamManager._view`, `MessageLogService.keep_message`). Public getters still return independent copies.
 
 ## Bilingual interface
 

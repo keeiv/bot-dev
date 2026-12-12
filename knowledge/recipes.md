@@ -13,13 +13,22 @@ Step-by-step for the changes that come up most. Each ends with the checks in don
 7. If members should find it, add a line to the matching section of `CATEGORIES` in `src/locales/help.py`, in both languages.
 8. Guild-only is the default. For the personal app, add `@app_commands.allowed_installs(guilds=True, users=True)` and `@app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)` and handle `interaction.guild is None`.
 9. Test the observable behaviour (reply, saved data, refusal without permission) in `tests/`.
+10. A new command, option or choice changes the names lock: run `python config/names/check_names.py --update`, commit `config/names/locked.json` and say so in the pull request.
 
 ## Add a new feature module
 
 1. Service in `src/services/<feature>_service.py`: owns loading, changing and saving; public queries return copies; a failed save raises and leaves memory untouched.
-2. Cog in `src/cogs/features/<feature>.py` (or `core` / `games`) ending with `async def setup(bot): await bot.add_cog(...)`. It is loaded automatically; a load error stops the bot, so import errors surface at startup.
+2. Cog in `src/cogs/features/<feature>.py` (or `core` / `games`) ending with `async def setup(bot): await bot.add_cog(...)`. It is loaded automatically; a load error stops the bot, so import errors surface at startup. Start with one module; make it a package when it nears 600 lines.
 3. A new `src/locales/<feature>_messages.py` exporting `MESSAGES`, registered in the import and registration list of `src/locales/__init__.py`. Duplicate keys fail at load.
 4. Background loops start in `cog_load` or with `tasks.loop`, wait for `wait_until_ready()` in `before_loop`, and are cancelled in `cog_unload()`. A loop survives one failed iteration: catch, log and continue.
+5. Run `python config/names/check_names.py --update` for the new commands and say so in the pull request.
+
+## Split a module that is nearing 600 lines
+
+1. Turn `<feature>.py` into a package `<feature>/` with the same import name. For a cog, `__init__.py` keeps the Cog class, its listeners and `setup(bot)`; groups of commands become plain mixin classes in their own modules and the Cog class inherits them. For a service, `__init__.py` keeps the main class and re-exports the public names.
+2. Move code as it is; do not rewrite logic in the same change.
+3. Check the traps: a path built from `__file__` is now one level deeper; a module named `commands` hides `discord.ext.commands` inside the package; a string annotation of the Cog class needs an `if TYPE_CHECKING:` import; a test that patches a module global must patch the module that now uses it.
+4. `python config/names/check_names.py` must report no difference, and `python config/sizes/check_sizes.py --update` drops the file from the old list.
 
 ## Store a new document or field
 
